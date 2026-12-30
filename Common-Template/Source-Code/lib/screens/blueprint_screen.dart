@@ -199,6 +199,8 @@ class _BlueprintScreenState extends State<BlueprintScreen> {
                       sensors: floorSensors,
                       selectedSensorId: selectedSensor?.id,
                       isPlacementMode: _isPlacementMode,
+                      isValveOpen:
+                          widget.service.valveState == ValveState.open,
                       onTapBlueprint: (pos) =>
                           _openAddSensorDialog(position: pos),
                       onSelectSensor: (sensor) {

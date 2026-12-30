@@ -31,10 +31,42 @@ class House3DView extends StatefulWidget {
   State<House3DView> createState() => _House3DViewState();
 }
 
-class _House3DViewState extends State<House3DView> {
+class _House3DViewState extends State<House3DView>
+    with SingleTickerProviderStateMixin {
   double _rotateX = -0.58;
   double _rotateY = 0.42;
   double _zoom = 1.0;
+  late final AnimationController _flowController;
+
+  @override
+  void initState() {
+    super.initState();
+    _flowController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 2200),
+    );
+    if (widget.isValveOpen) {
+      _flowController.repeat();
+    }
+  }
+
+  @override
+  void didUpdateWidget(covariant House3DView oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.isValveOpen != oldWidget.isValveOpen) {
+      if (widget.isValveOpen) {
+        _flowController.repeat();
+      } else {
+        _flowController.stop();
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    _flowController.dispose();
+    super.dispose();
+  }
 
   void _resetView() {
     setState(() {
@@ -80,35 +112,58 @@ class _House3DViewState extends State<House3DView> {
                   });
                 },
                 child: Center(
-                  child: Transform(
-                    alignment: Alignment.center,
-                    transform: Matrix4.identity()
-                      ..setEntry(3, 2, 0.0012)
-                      ..scaleByDouble(_zoom, _zoom, 1.0, 1.0)
-                      ..rotateX(_rotateX)
-                      ..rotateY(_rotateY),
-                    child: SizedBox(
-                      width: 340,
-                      height: 240,
-                      child: Stack(
-                        alignment: Alignment.center,
-                        children: [
-                          for (final floor in sortedFloors)
-                            _Floor3DPlate(
-                              floor: floor,
-                              sensors: widget.sensors
-                                  .where((s) => s.floor == floor.floorNumber)
-                                  .toList(growable: false),
-                              isSelected:
-                                  floor.floorNumber == widget.selectedFloor,
-                              selectedSensorId: widget.selectedSensorId,
-                              onTapFloor: () =>
-                                  widget.onSelectFloor(floor.floorNumber),
-                              onTapSensor: widget.onSelectSensor,
+                  child: AnimatedBuilder(
+                    animation: _flowController,
+                    builder: (context, _) {
+                      return TweenAnimationBuilder<double>(
+                        tween: Tween<double>(end: _zoom),
+                        duration: const Duration(milliseconds: 220),
+                        curve: Curves.easeOutCubic,
+                        builder: (context, animatedZoom, _) {
+                          return Transform(
+                            alignment: Alignment.center,
+                            transform: Matrix4.identity()
+                              ..setEntry(3, 2, 0.0012)
+                              ..scaleByDouble(
+                                animatedZoom,
+                                animatedZoom,
+                                1.0,
+                                1.0,
+                              )
+                              ..rotateX(_rotateX)
+                              ..rotateY(_rotateY),
+                            child: SizedBox(
+                              width: 340,
+                              height: 240,
+                              child: Stack(
+                                alignment: Alignment.center,
+                                children: [
+                                  for (final floor in sortedFloors)
+                                    _Floor3DPlate(
+                                      floor: floor,
+                                      sensors: widget.sensors
+                                          .where(
+                                            (s) => s.floor == floor.floorNumber,
+                                          )
+                                          .toList(growable: false),
+                                      isSelected: floor.floorNumber ==
+                                          widget.selectedFloor,
+                                      selectedSensorId: widget.selectedSensorId,
+                                      flowProgress: widget.isValveOpen
+                                          ? _flowController.value
+                                          : null,
+                                      onTapFloor: () => widget.onSelectFloor(
+                                        floor.floorNumber,
+                                      ),
+                                      onTapSensor: widget.onSelectSensor,
+                                    ),
+                                ],
+                              ),
                             ),
-                        ],
-                      ),
-                    ),
+                          );
+                        },
+                      );
+                    },
                   ),
                 ),
               ),
@@ -213,12 +268,65 @@ class _House3DViewState extends State<House3DView> {
   }
 }
 
+class _Pipe3DFlowPainter extends CustomPainter {
+  const _Pipe3DFlowPainter({
+    required this.pipes,
+    required this.flowProgress,
+  });
+
+  final List<PipeSegment> pipes;
+  final double? flowProgress;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    for (final pipe in pipes) {
+      if (pipe.points.length < 2) continue;
+      final path = Path()
+        ..moveTo(
+          pipe.points.first.dx * size.width,
+          pipe.points.first.dy * size.height,
+        );
+      for (final point in pipe.points.skip(1)) {
+        path.lineTo(point.dx * size.width, point.dy * size.height);
+      }
+
+      final pipePaint = Paint()
+        ..color = AppColors.skyBlue.withValues(alpha: 0.55)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = pipe.isMainLine ? 2.6 : 1.6
+        ..strokeCap = StrokeCap.round;
+      canvas.drawPath(path, pipePaint);
+
+      if (flowProgress != null) {
+        for (final metric in path.computeMetrics()) {
+          final pos = metric.getTangentForOffset(
+            metric.length * flowProgress!,
+          );
+          if (pos != null) {
+            canvas.drawCircle(
+              pos.position,
+              3.2,
+              Paint()..color = const Color(0xFF7DD3FC),
+            );
+          }
+        }
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _Pipe3DFlowPainter oldDelegate) {
+    return oldDelegate.flowProgress != flowProgress;
+  }
+}
+
 class _Floor3DPlate extends StatelessWidget {
   const _Floor3DPlate({
     required this.floor,
     required this.sensors,
     required this.isSelected,
     required this.selectedSensorId,
+    required this.flowProgress,
     required this.onTapFloor,
     required this.onTapSensor,
   });
@@ -227,42 +335,55 @@ class _Floor3DPlate extends StatelessWidget {
   final List<WaterSensor> sensors;
   final bool isSelected;
   final String? selectedSensorId;
+  final double? flowProgress;
   final VoidCallback onTapFloor;
   final ValueChanged<WaterSensor> onTapSensor;
 
   @override
   Widget build(BuildContext context) {
-    final verticalOffset = (2 - floor.floorNumber) * 58.0;
+    final verticalOffset =
+        (2 - floor.floorNumber) * 62.0 + (isSelected ? -8.0 : 0.0);
 
-    return Transform.translate(
-      offset: Offset(0, verticalOffset),
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 350),
+      curve: Curves.easeOutCubic,
+      transform: Matrix4.translationValues(0, verticalOffset, 0),
       child: GestureDetector(
         onTap: onTapFloor,
-        child: Container(
-          width: 300,
-          height: 170,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 350),
+          curve: Curves.easeOutCubic,
+          width: isSelected ? 314 : 294,
+          height: isSelected ? 178 : 166,
           decoration: BoxDecoration(
             color: isSelected
-                ? const Color(0xFF132D54).withValues(alpha: 0.94)
-                : const Color(0xFF0C1E3A).withValues(alpha: 0.80),
+                ? const Color(0xFF132D54).withValues(alpha: 0.96)
+                : const Color(0xFF0C1E3A).withValues(alpha: 0.78),
             borderRadius: BorderRadius.circular(12),
             border: Border.all(
               color: isSelected
                   ? AppColors.skyBlue
                   : AppColors.pureWhite.withValues(alpha: 0.22),
-              width: isSelected ? 2.2 : 1.2,
+              width: isSelected ? 2.4 : 1.2,
             ),
             boxShadow: [
               BoxShadow(
                 color: (isSelected ? AppColors.skyBlue : Colors.black)
-                    .withValues(alpha: isSelected ? 0.35 : 0.45),
-                blurRadius: isSelected ? 18 : 10,
+                    .withValues(alpha: isSelected ? 0.38 : 0.45),
+                blurRadius: isSelected ? 20 : 10,
                 offset: const Offset(0, 8),
               ),
             ],
           ),
           child: Stack(
             children: [
+              CustomPaint(
+                size: Size(isSelected ? 314 : 294, isSelected ? 178 : 166),
+                painter: _Pipe3DFlowPainter(
+                  pipes: floor.pipes,
+                  flowProgress: flowProgress,
+                ),
+              ),
               for (final room in floor.rooms)
                 Positioned(
                   left: room.bounds.left * 300,
@@ -331,5 +452,57 @@ class _Floor3DPlate extends StatelessWidget {
         ),
       ),
     );
+  }
+}
+
+class _Pipe3DFlowPainter extends CustomPainter {
+  const _Pipe3DFlowPainter({
+    required this.pipes,
+    required this.flowProgress,
+  });
+
+  final List<PipeSegment> pipes;
+  final double? flowProgress;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    for (final pipe in pipes) {
+      if (pipe.points.length < 2) continue;
+      final path = Path()
+        ..moveTo(
+          pipe.points.first.dx * size.width,
+          pipe.points.first.dy * size.height,
+        );
+      for (final point in pipe.points.skip(1)) {
+        path.lineTo(point.dx * size.width, point.dy * size.height);
+      }
+
+      final pipePaint = Paint()
+        ..color = AppColors.skyBlue.withValues(alpha: 0.55)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = pipe.isMainLine ? 2.6 : 1.6
+        ..strokeCap = StrokeCap.round;
+      canvas.drawPath(path, pipePaint);
+
+      if (flowProgress != null) {
+        for (final metric in path.computeMetrics()) {
+          final pos = metric.getTangentForOffset(
+            metric.length * flowProgress!,
+          );
+          if (pos != null) {
+            canvas.drawCircle(
+              pos.position,
+              3.2,
+              Paint()..color = const Color(0xFF7DD3FC),
+            );
+          }
+        }
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _Pipe3DFlowPainter oldDelegate) {
+    return oldDelegate.flowProgress != flowProgress;
   }
 }

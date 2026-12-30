@@ -5,7 +5,7 @@ import '../models/sensor.dart';
 import '../theme/app_theme.dart';
 import 'sensor_status_helper.dart';
 
-class BlueprintCanvas extends StatelessWidget {
+class BlueprintCanvas extends StatefulWidget {
   const BlueprintCanvas({
     super.key,
     required this.floor,
@@ -13,6 +13,7 @@ class BlueprintCanvas extends StatelessWidget {
     required this.selectedSensorId,
     required this.onSelectSensor,
     this.isPlacementMode = false,
+    this.isValveOpen = true,
     this.onTapBlueprint,
   });
 
@@ -21,7 +22,46 @@ class BlueprintCanvas extends StatelessWidget {
   final String? selectedSensorId;
   final ValueChanged<WaterSensor> onSelectSensor;
   final bool isPlacementMode;
+  final bool isValveOpen;
   final ValueChanged<Offset>? onTapBlueprint;
+
+  @override
+  State<BlueprintCanvas> createState() => _BlueprintCanvasState();
+}
+
+class _BlueprintCanvasState extends State<BlueprintCanvas>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _flowController;
+
+  @override
+  void initState() {
+    super.initState();
+    _flowController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 2200),
+    );
+    if (widget.isValveOpen) {
+      _flowController.repeat();
+    }
+  }
+
+  @override
+  void didUpdateWidget(covariant BlueprintCanvas oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.isValveOpen != oldWidget.isValveOpen) {
+      if (widget.isValveOpen) {
+        _flowController.repeat();
+      } else {
+        _flowController.stop();
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    _flowController.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -32,10 +72,10 @@ class BlueprintCanvas extends StatelessWidget {
           color: const Color(0xFF09172E),
           borderRadius: BorderRadius.circular(AppRadii.md),
           border: Border.all(
-            color: isPlacementMode
+            color: widget.isPlacementMode
                 ? AppColors.emerald
                 : AppColors.skyBlue.withValues(alpha: 0.35),
-            width: isPlacementMode ? 2.0 : 1.5,
+            width: widget.isPlacementMode ? 2.0 : 1.5,
           ),
           boxShadow: AppShadows.elevated,
         ),
@@ -48,30 +88,40 @@ class BlueprintCanvas extends StatelessWidget {
 
               return GestureDetector(
                 behavior: HitTestBehavior.opaque,
-                onTapDown: isPlacementMode && onTapBlueprint != null
+                onTapDown: widget.isPlacementMode && widget.onTapBlueprint != null
                     ? (details) {
                         final nx =
                             (details.localPosition.dx / width).clamp(0.06, 0.94);
                         final ny =
                             (details.localPosition.dy / height).clamp(0.10, 0.90);
-                        onTapBlueprint!(Offset(nx, ny));
+                        widget.onTapBlueprint!(Offset(nx, ny));
                       }
                     : null,
                 child: Stack(
                   children: [
-                    CustomPaint(
-                      size: Size(width, height),
-                      painter: _BlueprintPainter(floor: floor),
+                    AnimatedBuilder(
+                      animation: _flowController,
+                      builder: (context, _) {
+                        return CustomPaint(
+                          size: Size(width, height),
+                          painter: _BlueprintPainter(
+                            floor: widget.floor,
+                            flowProgress: widget.isValveOpen
+                                ? _flowController.value
+                                : null,
+                          ),
+                        );
+                      },
                     ),
-                    for (final sensor in sensors)
+                    for (final sensor in widget.sensors)
                       _SensorMarker(
                         sensor: sensor,
                         left: sensor.x * width,
                         top: sensor.y * height,
-                        isSelected: sensor.id == selectedSensorId,
-                        onTap: () => onSelectSensor(sensor),
+                        isSelected: sensor.id == widget.selectedSensorId,
+                        onTap: () => widget.onSelectSensor(sensor),
                       ),
-                    if (isPlacementMode)
+                    if (widget.isPlacementMode)
                       Positioned(
                         top: 10,
                         right: 10,
@@ -195,9 +245,13 @@ class _SensorMarker extends StatelessWidget {
 }
 
 class _BlueprintPainter extends CustomPainter {
-  const _BlueprintPainter({required this.floor});
+  const _BlueprintPainter({
+    required this.floor,
+    required this.flowProgress,
+  });
 
   final HouseFloor floor;
+  final double? flowProgress;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -294,11 +348,27 @@ class _BlueprintPainter extends CustomPainter {
         ..strokeCap = StrokeCap.round
         ..strokeJoin = StrokeJoin.round;
       canvas.drawPath(path, pipePaint);
+
+      if (flowProgress != null) {
+        for (final metric in path.computeMetrics()) {
+          final tangent = metric.getTangentForOffset(
+            metric.length * flowProgress!,
+          );
+          if (tangent != null) {
+            canvas.drawCircle(
+              tangent.position,
+              4.0,
+              Paint()..color = const Color(0xFFBAE6FD),
+            );
+          }
+        }
+      }
     }
   }
 
   @override
   bool shouldRepaint(covariant _BlueprintPainter oldDelegate) {
-    return oldDelegate.floor.floorNumber != floor.floorNumber;
+    return oldDelegate.floor.floorNumber != floor.floorNumber ||
+        oldDelegate.flowProgress != flowProgress;
   }
 }

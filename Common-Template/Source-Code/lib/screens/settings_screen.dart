@@ -81,6 +81,37 @@ class SettingsScreen extends StatelessWidget {
               ],
             ),
           ),
+          const SizedBox(height: AppSpacing.md),
+          PremiumCard(
+            child: Row(
+              children: [
+                const Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Local Storage & Demo Data',
+                        style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      SizedBox(height: 4),
+                      Text(
+                        'Sensor placements and settings are saved locally. Reset to restore initial 3-floor defaults.',
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: AppSpacing.md),
+                OutlinedButton.icon(
+                  onPressed: service.resetDemoData,
+                  icon: const Icon(Icons.restore_rounded, size: 18),
+                  label: const Text('Reset Data'),
+                ),
+              ],
+            ),
+          ),
         ],
       ),
     );

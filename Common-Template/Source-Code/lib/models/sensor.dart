@@ -60,4 +60,40 @@ class WaterSensor {
       lastUpdated: lastUpdated ?? this.lastUpdated,
     );
   }
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'name': name,
+        'floor': floor,
+        'room': room,
+        'x': x,
+        'y': y,
+        'status': status.name,
+        'moistureLevel': moistureLevel,
+        'flowRateLpm': flowRateLpm,
+        'batteryPercent': batteryPercent,
+        'lastUpdated': lastUpdated.toIso8601String(),
+      };
+
+  factory WaterSensor.fromJson(Map<String, dynamic> json) {
+    final statusName = json['status'] as String? ?? 'active';
+    final status = SensorStatus.values.firstWhere(
+      (e) => e.name == statusName,
+      orElse: () => SensorStatus.active,
+    );
+    return WaterSensor(
+      id: json['id'] as String? ?? 'SN-000',
+      name: json['name'] as String? ?? 'Water Sensor',
+      floor: (json['floor'] as num?)?.toInt() ?? 1,
+      room: json['room'] as String? ?? 'Kitchen',
+      x: (json['x'] as num?)?.toDouble() ?? 0.5,
+      y: (json['y'] as num?)?.toDouble() ?? 0.5,
+      status: status,
+      moistureLevel: (json['moistureLevel'] as num?)?.toInt() ?? 12,
+      flowRateLpm: (json['flowRateLpm'] as num?)?.toDouble() ?? 0.4,
+      batteryPercent: (json['batteryPercent'] as num?)?.toInt() ?? 100,
+      lastUpdated: DateTime.tryParse(json['lastUpdated'] as String? ?? '') ??
+          DateTime.now(),
+    );
+  }
 }

@@ -36,29 +36,28 @@ class _SensorsScreenState extends State<SensorsScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Expanded(
-                child: Wrap(
-                  spacing: AppSpacing.sm,
-                  runSpacing: AppSpacing.sm,
-                  children: [
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final isMobile = constraints.maxWidth < 560;
+              final filters = Wrap(
+                spacing: AppSpacing.sm,
+                runSpacing: AppSpacing.sm,
+                children: [
+                  _FilterChipButton(
+                    label: 'All Floors (${widget.service.sensors.length})',
+                    selected: _floorFilter == null,
+                    onTap: () => setState(() => _floorFilter = null),
+                  ),
+                  for (var floor = 1; floor <= 3; floor++)
                     _FilterChipButton(
-                      label: 'All Floors (${widget.service.sensors.length})',
-                      selected: _floorFilter == null,
-                      onTap: () => setState(() => _floorFilter = null),
+                      label: 'Floor $floor',
+                      selected: _floorFilter == floor,
+                      onTap: () => setState(() => _floorFilter = floor),
                     ),
-                    for (var floor = 1; floor <= 3; floor++)
-                      _FilterChipButton(
-                        label: 'Floor $floor',
-                        selected: _floorFilter == floor,
-                        onTap: () => setState(() => _floorFilter = floor),
-                      ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: AppSpacing.sm),
-              FilledButton.icon(
+                ],
+              );
+
+              final addButton = FilledButton.icon(
                 onPressed: () {
                   showDialog<WaterSensor>(
                     context: context,
@@ -70,8 +69,27 @@ class _SensorsScreenState extends State<SensorsScreen> {
                 },
                 icon: const Icon(Icons.add_rounded, size: 18),
                 label: const Text('Add Sensor'),
-              ),
-            ],
+              );
+
+              if (isMobile) {
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    filters,
+                    const SizedBox(height: AppSpacing.sm),
+                    addButton,
+                  ],
+                );
+              }
+
+              return Row(
+                children: [
+                  Expanded(child: filters),
+                  const SizedBox(width: AppSpacing.sm),
+                  addButton,
+                ],
+              );
+            },
           ),
           const SizedBox(height: AppSpacing.lg),
           LayoutBuilder(

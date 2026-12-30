@@ -15,7 +15,7 @@ class LeakMonitorService extends ChangeNotifier {
       : _storage = storage ?? LocalStorageService() {
     _initData();
     _syncInitialNotifications();
-    _loadPersistedTheme();
+    _loadPersistedState();
   }
 
   final LocalStorageService _storage;
@@ -131,6 +131,7 @@ class LeakMonitorService extends ChangeNotifier {
 
     _sensors.add(sensor);
     notifyListeners();
+    _persistState();
     return sensor;
   }
 
@@ -140,6 +141,7 @@ class LeakMonitorService extends ChangeNotifier {
     if (_sensors.length == before) return;
     _alerts.removeWhere((a) => a.sensorId == sensorId);
     notifyListeners();
+    _persistState();
   }
 
   void updateSensor({
@@ -164,6 +166,7 @@ class LeakMonitorService extends ChangeNotifier {
       lastUpdated: DateTime.now(),
     );
     notifyListeners();
+    _persistState();
   }
 
   void toggleValve() {
@@ -176,43 +179,115 @@ class LeakMonitorService extends ChangeNotifier {
       _autoShutoffTriggered = false;
     }
     notifyListeners();
+    _persistState();
   }
 
   void setAutoShutoff(bool enabled) {
     _autoShutoffEnabled = enabled;
     notifyListeners();
+    _persistState();
   }
 
   void setPushNotifications(bool enabled) {
     _pushNotificationsEnabled = enabled;
     notifyListeners();
+    _persistState();
   }
 
   void setSoundAlarm(bool enabled) {
     _soundAlarmEnabled = enabled;
     notifyListeners();
+    _persistState();
   }
 
   void setDarkMode(bool enabled) {
     if (_isDarkMode == enabled) return;
     _isDarkMode = enabled;
     notifyListeners();
-    _saveThemePreference();
+    _persistState();
   }
 
-  Future<void> _loadPersistedTheme() async {
+  Future<void> resetDemoData() async {
+    _sensors.clear();
+    _alerts.clear();
+    _notifications.clear();
+    _valveState = ValveState.open;
+    _autoShutoffEnabled = true;
+    _autoShutoffTriggered = false;
+    _pushNotificationsEnabled = true;
+    _soundAlarmEnabled = true;
+    _initData();
+    _syncInitialNotifications();
+    notifyListeners();
+    await _persistState();
+  }
+
+  Future<void> _loadPersistedState() async {
     final data = await _storage.readState();
+    if (data.isEmpty) return;
+
+    var changed = false;
+
     final savedDark = data['isDarkMode'];
     if (savedDark is bool && savedDark != _isDarkMode) {
       _isDarkMode = savedDark;
+      changed = true;
+    }
+
+    final savedAutoShutoff = data['autoShutoffEnabled'];
+    if (savedAutoShutoff is bool) {
+      _autoShutoffEnabled = savedAutoShutoff;
+      changed = true;
+    }
+
+    final savedPush = data['pushNotificationsEnabled'];
+    if (savedPush is bool) {
+      _pushNotificationsEnabled = savedPush;
+      changed = true;
+    }
+
+    final savedSound = data['soundAlarmEnabled'];
+    if (savedSound is bool) {
+      _soundAlarmEnabled = savedSound;
+      changed = true;
+    }
+
+    final savedValve = data['valveOpen'];
+    if (savedValve is bool) {
+      _valveState = savedValve ? ValveState.open : ValveState.closed;
+      changed = true;
+    }
+
+    final savedSensors = data['sensors'];
+    if (savedSensors is List && savedSensors.isNotEmpty) {
+      final parsed = savedSensors
+          .whereType<Map<String, dynamic>>()
+          .map(WaterSensor.fromJson)
+          .toList();
+      if (parsed.isNotEmpty) {
+        _sensors
+          ..clear()
+          ..addAll(parsed);
+        _notifications.clear();
+        _syncInitialNotifications();
+        changed = true;
+      }
+    }
+
+    if (changed) {
       notifyListeners();
     }
   }
 
-  Future<void> _saveThemePreference() async {
-    final existing = await _storage.readState();
-    existing['isDarkMode'] = _isDarkMode;
-    await _storage.writeState(existing);
+  Future<void> _persistState() async {
+    await _storage.writeState({
+      'isDarkMode': _isDarkMode,
+      'autoShutoffEnabled': _autoShutoffEnabled,
+      'pushNotificationsEnabled': _pushNotificationsEnabled,
+      'soundAlarmEnabled': _soundAlarmEnabled,
+      'valveOpen': _valveState == ValveState.open,
+      'sensors': _sensors.map((s) => s.toJson()).toList(growable: false),
+    });
   }
 
   void toggleSensorLeak(String sensorId) {

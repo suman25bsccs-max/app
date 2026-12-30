@@ -5,6 +5,7 @@ import '../services/leak_monitor_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/add_sensor_dialog.dart';
 import '../widgets/premium_card.dart';
+import '../widgets/sensor_actions.dart';
 import '../widgets/status_badge.dart';
 
 class SensorsScreen extends StatefulWidget {
@@ -133,25 +134,42 @@ class _SensorsScreenState extends State<SensorsScreen> {
                             ],
                           ),
                           const SizedBox(height: AppSpacing.md),
-                          SizedBox(
-                            width: double.infinity,
-                            child: OutlinedButton.icon(
-                              onPressed: sensor.status == SensorStatus.offline
-                                  ? null
-                                  : () => widget.service
-                                      .toggleSensorLeak(sensor.id),
-                              icon: Icon(
-                                sensor.hasLeak
-                                    ? Icons.check_circle_outline_rounded
-                                    : Icons.water_damage_outlined,
-                                size: 18,
+                          Row(
+                            children: [
+                              Expanded(
+                                child: OutlinedButton.icon(
+                                  onPressed: sensor.status ==
+                                          SensorStatus.offline
+                                      ? null
+                                      : () => widget.service
+                                          .toggleSensorLeak(sensor.id),
+                                  icon: Icon(
+                                    sensor.hasLeak
+                                        ? Icons.check_circle_outline_rounded
+                                        : Icons.water_damage_outlined,
+                                    size: 18,
+                                  ),
+                                  label: Text(
+                                    sensor.hasLeak
+                                        ? 'Clear Leak'
+                                        : 'Simulate Leak',
+                                  ),
+                                ),
                               ),
-                              label: Text(
-                                sensor.hasLeak
-                                    ? 'Clear Leak State'
-                                    : 'Simulate Leak Test',
+                              const SizedBox(width: AppSpacing.sm),
+                              IconButton(
+                                tooltip: 'Remove sensor',
+                                onPressed: () => confirmAndRemoveSensor(
+                                  context: context,
+                                  service: widget.service,
+                                  sensor: sensor,
+                                ),
+                                icon: const Icon(
+                                  Icons.delete_outline_rounded,
+                                  color: AppColors.crimson,
+                                ),
                               ),
-                            ),
+                            ],
                           ),
                         ],
                       ),

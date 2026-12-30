@@ -114,6 +114,14 @@ class LeakMonitorService extends ChangeNotifier {
     return sensor;
   }
 
+  void removeSensor(String sensorId) {
+    final before = _sensors.length;
+    _sensors.removeWhere((s) => s.id == sensorId);
+    if (_sensors.length == before) return;
+    _alerts.removeWhere((a) => a.sensorId == sensorId);
+    notifyListeners();
+  }
+
   void toggleValve() {
     _valveState =
         _valveState == ValveState.open ? ValveState.closed : ValveState.open;

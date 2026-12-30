@@ -6,6 +6,7 @@ import '../theme/app_theme.dart';
 import '../widgets/add_sensor_dialog.dart';
 import '../widgets/blueprint_canvas.dart';
 import '../widgets/premium_card.dart';
+import '../widgets/sensor_actions.dart';
 import '../widgets/status_badge.dart';
 
 class BlueprintScreen extends StatefulWidget {
@@ -193,6 +194,16 @@ class _BlueprintScreenState extends State<BlueprintScreen> {
                       sensor: selectedSensor,
                       onToggleLeak: () =>
                           widget.service.toggleSensorLeak(selectedSensor.id),
+                      onRemove: () async {
+                        final removed = await confirmAndRemoveSensor(
+                          context: context,
+                          service: widget.service,
+                          sensor: selectedSensor,
+                        );
+                        if (removed && mounted) {
+                          setState(() => _selectedSensorId = null);
+                        }
+                      },
                     );
 
               if (!isWide) {
@@ -307,10 +318,12 @@ class _SensorInspectorCard extends StatelessWidget {
   const _SensorInspectorCard({
     required this.sensor,
     required this.onToggleLeak,
+    required this.onRemove,
   });
 
   final WaterSensor sensor;
   final VoidCallback onToggleLeak;
+  final VoidCallback onRemove;
 
   @override
   Widget build(BuildContext context) {
@@ -389,6 +402,21 @@ class _SensorInspectorCard extends StatelessWidget {
               label: Text(
                 sensor.hasLeak ? 'Clear Leak Alert' : 'Simulate Leak',
               ),
+            ),
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          SizedBox(
+            width: double.infinity,
+            child: OutlinedButton.icon(
+              onPressed: onRemove,
+              style: OutlinedButton.styleFrom(
+                foregroundColor: AppColors.crimson,
+                side: BorderSide(
+                  color: AppColors.crimson.withValues(alpha: 0.4),
+                ),
+              ),
+              icon: const Icon(Icons.delete_outline_rounded, size: 18),
+              label: const Text('Remove Sensor'),
             ),
           ),
         ],

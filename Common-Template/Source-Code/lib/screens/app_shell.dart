@@ -2,8 +2,14 @@ import 'package:flutter/material.dart';
 
 import '../services/leak_monitor_service.dart';
 import '../theme/app_theme.dart';
-import '../widgets/premium_card.dart';
+import '../widgets/app_sidebar.dart';
 import '../widgets/top_header_bar.dart';
+import 'alerts_screen.dart';
+import 'analytics_screen.dart';
+import 'blueprint_screen.dart';
+import 'dashboard_screen.dart';
+import 'sensors_screen.dart';
+import 'settings_screen.dart';
 
 class AppShell extends StatefulWidget {
   const AppShell({super.key});
@@ -13,12 +19,21 @@ class AppShell extends StatefulWidget {
 }
 
 class _AppShellState extends State<AppShell> {
+  final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
   final LeakMonitorService _service = LeakMonitorService();
+  NavSection _selectedSection = NavSection.dashboard;
 
   @override
   void dispose() {
     _service.dispose();
     super.dispose();
+  }
+
+  void _selectSection(NavSection section, {bool closeDrawer = false}) {
+    setState(() => _selectedSection = section);
+    if (closeDrawer) {
+      Navigator.of(context).pop();
+    }
   }
 
   @override
@@ -27,75 +42,75 @@ class _AppShellState extends State<AppShell> {
       listenable: _service,
       builder: (context, _) {
         final metrics = _service.metrics;
+        final activeAlertsCount = _service.activeAlerts.length;
 
-        return Scaffold(
-          backgroundColor: AppColors.iceBackground,
-          body: SafeArea(
-            child: Column(
-              children: [
-                TopHeaderBar(
-                  title: 'Dashboard',
-                  subtitle: 'Real-time IoT water protection overview',
-                  leakCount: metrics.detectedLeaks,
-                  isCompact: false,
-                ),
-                Expanded(
-                  child: SingleChildScrollView(
-                    padding: const EdgeInsets.all(AppSpacing.lg),
-                    child: PremiumCard(
-                      gradient: const LinearGradient(
-                        colors: [AppColors.navyDark, AppColors.navySurface],
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
+        final screens = [
+          DashboardScreen(
+            service: _service,
+            onNavigateToBlueprint: () => _selectSection(NavSection.blueprint),
+            onNavigateToAlerts: () => _selectSection(NavSection.alerts),
+          ),
+          BlueprintScreen(service: _service),
+          SensorsScreen(service: _service),
+          AlertsScreen(service: _service),
+          AnalyticsScreen(service: _service),
+          SettingsScreen(service: _service),
+        ];
+
+        return LayoutBuilder(
+          builder: (context, constraints) {
+            final isDesktop = constraints.maxWidth >= 900;
+
+            return Scaffold(
+              key: _scaffoldKey,
+              backgroundColor: AppColors.iceBackground,
+              drawer: isDesktop
+                  ? null
+                  : Drawer(
+                      backgroundColor: AppColors.navyDark,
+                      child: AppSidebar(
+                        selectedSection: _selectedSection,
+                        activeAlertsCount: activeAlertsCount,
+                        onSelectSection: (section) =>
+                            _selectSection(section, closeDrawer: true),
                       ),
-                      borderColor: AppColors.navyElevated,
-                      child: Row(
+                    ),
+              body: SafeArea(
+                child: Row(
+                  children: [
+                    if (isDesktop)
+                      AppSidebar(
+                        selectedSection: _selectedSection,
+                        activeAlertsCount: activeAlertsCount,
+                        onSelectSection: _selectSection,
+                      ),
+                    Expanded(
+                      child: Column(
                         children: [
-                          Container(
-                            width: 52,
-                            height: 52,
-                            decoration: BoxDecoration(
-                              color: AppColors.royalBlue.withValues(alpha: 0.25),
-                              borderRadius: BorderRadius.circular(AppRadii.sm),
-                            ),
-                            child: const Icon(
-                              Icons.shield_rounded,
-                              color: AppColors.skyBlue,
-                              size: 28,
-                            ),
+                          TopHeaderBar(
+                            title: _selectedSection.label,
+                            subtitle: _selectedSection.subtitle,
+                            leakCount: metrics.detectedLeaks,
+                            isCompact: !isDesktop,
+                            onMenuPressed: () =>
+                                _scaffoldKey.currentState?.openDrawer(),
+                            onAlertsPressed: () =>
+                                _selectSection(NavSection.alerts),
                           ),
-                          const SizedBox(width: AppSpacing.md),
                           Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                const Text(
-                                  'LeakAlert Home Protection',
-                                  style: TextStyle(
-                                    fontSize: 18,
-                                    fontWeight: FontWeight.w700,
-                                    color: AppColors.pureWhite,
-                                  ),
-                                ),
-                                const SizedBox(height: 4),
-                                Text(
-                                  '${metrics.activeSensors} of ${metrics.totalSensors} sensors online • ${metrics.waterFlowLpm} L/min live flow',
-                                  style: TextStyle(
-                                    fontSize: 13,
-                                    color: AppColors.pureWhite.withValues(alpha: 0.78),
-                                  ),
-                                ),
-                              ],
+                            child: IndexedStack(
+                              index: _selectedSection.index,
+                              children: screens,
                             ),
                           ),
                         ],
                       ),
                     ),
-                  ),
+                  ],
                 ),
-              ],
-            ),
-          ),
+              ),
+            );
+          },
         );
       },
     );

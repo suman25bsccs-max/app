@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
 
+import '../models/sensor.dart';
 import '../services/leak_monitor_service.dart';
 import '../theme/app_theme.dart';
+import '../widgets/blueprint_canvas.dart';
 import '../widgets/premium_card.dart';
+import '../widgets/status_badge.dart';
 
-class BlueprintScreen extends StatelessWidget {
+class BlueprintScreen extends StatefulWidget {
   const BlueprintScreen({
     super.key,
     required this.service,
@@ -13,25 +16,353 @@ class BlueprintScreen extends StatelessWidget {
   final LeakMonitorService service;
 
   @override
+  State<BlueprintScreen> createState() => _BlueprintScreenState();
+}
+
+class _BlueprintScreenState extends State<BlueprintScreen> {
+  String? _selectedSensorId;
+
+  @override
   Widget build(BuildContext context) {
+    final floors = LeakMonitorService.houseFloors;
+    final selectedFloorNumber = widget.service.selectedFloor;
+    final currentFloor = floors.firstWhere(
+      (f) => f.floorNumber == selectedFloorNumber,
+      orElse: () => floors.first,
+    );
+    final floorSensors = widget.service.sensorsForFloor(selectedFloorNumber);
+
+    final selectedSensor = floorSensors.cast<WaterSensor?>().firstWhere(
+          (s) => s?.id == _selectedSensorId,
+          orElse: () => floorSensors.isNotEmpty ? floorSensors.first : null,
+        );
+
     return SingleChildScrollView(
       padding: const EdgeInsets.all(AppSpacing.lg),
-      child: PremiumCard(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              '3-Floor House Blueprint',
-              style: Theme.of(context).textTheme.titleLarge,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          PremiumCard(
+            padding: const EdgeInsets.all(AppSpacing.md),
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final isCompact = constraints.maxWidth < 700;
+                return Flex(
+                  direction: isCompact ? Axis.vertical : Axis.horizontal,
+                  crossAxisAlignment: isCompact
+                      ? CrossAxisAlignment.start
+                      : CrossAxisAlignment.center,
+                  children: [
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          currentFloor.name,
+                          style: Theme.of(context).textTheme.titleLarge,
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          currentFloor.subtitle,
+                          style: Theme.of(context).textTheme.bodySmall,
+                        ),
+                      ],
+                    ),
+                    if (isCompact)
+                      const SizedBox(height: AppSpacing.md)
+                    else
+                      const Spacer(),
+                    Wrap(
+                      spacing: AppSpacing.sm,
+                      runSpacing: AppSpacing.sm,
+                      children: floors.map((floor) {
+                        final isActive =
+                            floor.floorNumber == selectedFloorNumber;
+                        final leakCount =
+                            widget.service.leaksOnFloor(floor.floorNumber);
+                        return _FloorSwitchButton(
+                          label: floor.shortLabel,
+                          isSelected: isActive,
+                          leakCount: leakCount,
+                          onTap: () {
+                            widget.service.selectFloor(floor.floorNumber);
+                            setState(() => _selectedSensorId = null);
+                          },
+                        );
+                      }).toList(),
+                    ),
+                  ],
+                );
+              },
             ),
-            const SizedBox(height: AppSpacing.xs),
-            Text(
-              'Interactive floorplan for ${LeakMonitorService.houseFloors.length} floors.',
-              style: Theme.of(context).textTheme.bodyMedium,
+          ),
+          const SizedBox(height: AppSpacing.md),
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final isWide = constraints.maxWidth >= 960;
+
+              final blueprintArea = Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  BlueprintCanvas(
+                    floor: currentFloor,
+                    sensors: floorSensors,
+                    selectedSensorId: selectedSensor?.id,
+                    onSelectSensor: (sensor) {
+                      setState(() => _selectedSensorId = sensor.id);
+                    },
+                  ),
+                  const SizedBox(height: AppSpacing.sm),
+                  const Wrap(
+                    spacing: AppSpacing.md,
+                    runSpacing: AppSpacing.xs,
+                    children: [
+                      _LegendItem(
+                        color: AppColors.skyBlue,
+                        label: 'Water Pipe Line',
+                      ),
+                      _LegendItem(
+                        color: AppColors.emerald,
+                        label: 'Active Sensor',
+                      ),
+                      _LegendItem(
+                        color: AppColors.crimson,
+                        label: 'Leak Detected',
+                      ),
+                      _LegendItem(
+                        color: AppColors.amber,
+                        label: 'Offline Sensor',
+                      ),
+                    ],
+                  ),
+                ],
+              );
+
+              final inspectorPanel = selectedSensor == null
+                  ? const PremiumCard(
+                      child: Text('No sensors installed on this floor.'),
+                    )
+                  : _SensorInspectorCard(
+                      sensor: selectedSensor,
+                      onToggleLeak: () =>
+                          widget.service.toggleSensorLeak(selectedSensor.id),
+                    );
+
+              if (!isWide) {
+                return Column(
+                  children: [
+                    blueprintArea,
+                    const SizedBox(height: AppSpacing.md),
+                    inspectorPanel,
+                  ],
+                );
+              }
+
+              return Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(flex: 7, child: blueprintArea),
+                  const SizedBox(width: AppSpacing.md),
+                  Expanded(flex: 3, child: inspectorPanel),
+                ],
+              );
+            },
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _FloorSwitchButton extends StatelessWidget {
+  const _FloorSwitchButton({
+    required this.label,
+    required this.isSelected,
+    required this.leakCount,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool isSelected;
+  final int leakCount;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: isSelected ? AppColors.royalBlue : AppColors.iceBackground,
+      borderRadius: BorderRadius.circular(10),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(10),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(
+              color: isSelected ? AppColors.royalBlue : AppColors.borderLight,
             ),
-          ],
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                label,
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                  color: isSelected ? AppColors.pureWhite : AppColors.slateText,
+                ),
+              ),
+              if (leakCount > 0) ...[
+                const SizedBox(width: 6),
+                Container(
+                  width: 8,
+                  height: 8,
+                  decoration: BoxDecoration(
+                    color: isSelected ? AppColors.pureWhite : AppColors.crimson,
+                    shape: BoxShape.circle,
+                  ),
+                ),
+              ],
+            ],
+          ),
         ),
       ),
+    );
+  }
+}
+
+class _LegendItem extends StatelessWidget {
+  const _LegendItem({required this.color, required this.label});
+
+  final Color color;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: 10,
+          height: 10,
+          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+        ),
+        const SizedBox(width: 6),
+        Text(label, style: Theme.of(context).textTheme.bodySmall),
+      ],
+    );
+  }
+}
+
+class _SensorInspectorCard extends StatelessWidget {
+  const _SensorInspectorCard({
+    required this.sensor,
+    required this.onToggleLeak,
+  });
+
+  final WaterSensor sensor;
+  final VoidCallback onToggleLeak;
+
+  @override
+  Widget build(BuildContext context) {
+    final badge = switch (sensor.status) {
+      SensorStatus.active => const StatusBadge(
+          label: 'Normal',
+          color: AppColors.emerald,
+          backgroundColor: AppColors.emeraldSoft,
+        ),
+      SensorStatus.leakDetected => const StatusBadge(
+          label: 'Leak Detected',
+          color: AppColors.crimson,
+          backgroundColor: AppColors.crimsonSoft,
+        ),
+      SensorStatus.offline => const StatusBadge(
+          label: 'Offline',
+          color: AppColors.amber,
+          backgroundColor: AppColors.amberSoft,
+        ),
+    };
+
+    return PremiumCard(
+      padding: const EdgeInsets.all(AppSpacing.md),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  sensor.name,
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+              ),
+              badge,
+            ],
+          ),
+          const SizedBox(height: 4),
+          Text(
+            '${sensor.id} • ${sensor.room} • Floor ${sensor.floor}',
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+          const SizedBox(height: AppSpacing.md),
+          const Divider(),
+          const SizedBox(height: AppSpacing.md),
+          _InspectorRow(
+            label: 'Moisture Level',
+            value: '${sensor.moistureLevel}%',
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          _InspectorRow(
+            label: 'Flow Rate',
+            value: '${sensor.flowRateLpm} L/min',
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          _InspectorRow(
+            label: 'Battery Health',
+            value: '${sensor.batteryPercent}%',
+          ),
+          const SizedBox(height: AppSpacing.lg),
+          SizedBox(
+            width: double.infinity,
+            child: FilledButton.icon(
+              onPressed:
+                  sensor.status == SensorStatus.offline ? null : onToggleLeak,
+              style: FilledButton.styleFrom(
+                backgroundColor:
+                    sensor.hasLeak ? AppColors.emerald : AppColors.royalBlue,
+              ),
+              icon: Icon(
+                sensor.hasLeak
+                    ? Icons.check_circle_outline_rounded
+                    : Icons.bug_report_outlined,
+                size: 18,
+              ),
+              label: Text(
+                sensor.hasLeak ? 'Clear Leak Alert' : 'Simulate Leak',
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _InspectorRow extends StatelessWidget {
+  const _InspectorRow({required this.label, required this.value});
+
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        Text(label, style: Theme.of(context).textTheme.bodySmall),
+        Text(value, style: Theme.of(context).textTheme.titleSmall),
+      ],
     );
   }
 }

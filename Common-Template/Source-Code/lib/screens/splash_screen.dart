@@ -2,11 +2,17 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../services/leak_monitor_service.dart';
 import '../theme/app_theme.dart';
 import 'app_shell.dart';
 
 class SplashScreen extends StatefulWidget {
-  const SplashScreen({super.key});
+  const SplashScreen({
+    super.key,
+    required this.service,
+  });
+
+  final LeakMonitorService service;
 
   @override
   State<SplashScreen> createState() => _SplashScreenState();
@@ -21,7 +27,9 @@ class _SplashScreenState extends State<SplashScreen> {
     _timer = Timer(const Duration(seconds: 1), () {
       if (!mounted) return;
       Navigator.of(context).pushReplacement(
-        MaterialPageRoute<void>(builder: (_) => const AppShell()),
+        MaterialPageRoute<void>(
+          builder: (_) => AppShell(service: widget.service),
+        ),
       );
     });
   }

@@ -5,12 +5,16 @@ import '../models/floor_plan.dart';
 import '../models/sensor.dart';
 import '../models/system_status.dart';
 import '../models/water_alert.dart';
+import 'local_storage_service.dart';
 
 class LeakMonitorService extends ChangeNotifier {
-  LeakMonitorService() {
+  LeakMonitorService({LocalStorageService? storage})
+      : _storage = storage ?? LocalStorageService() {
     _initData();
+    _loadPersistedTheme();
   }
 
+  final LocalStorageService _storage;
   final List<WaterSensor> _sensors = [];
   final List<WaterAlert> _alerts = [];
   ValveState _valveState = ValveState.open;
@@ -18,6 +22,7 @@ class LeakMonitorService extends ChangeNotifier {
   bool _autoShutoffTriggered = false;
   bool _pushNotificationsEnabled = true;
   bool _soundAlarmEnabled = true;
+  bool _isDarkMode = false;
   int _selectedFloor = 1;
 
   List<WaterSensor> get sensors => List.unmodifiable(_sensors);
@@ -29,6 +34,8 @@ class LeakMonitorService extends ChangeNotifier {
   bool get autoShutoffTriggered => _autoShutoffTriggered;
   bool get pushNotificationsEnabled => _pushNotificationsEnabled;
   bool get soundAlarmEnabled => _soundAlarmEnabled;
+  bool get isDarkMode => _isDarkMode;
+  ThemeMode get themeMode => _isDarkMode ? ThemeMode.dark : ThemeMode.light;
   int get selectedFloor => _selectedFloor;
 
   SystemMetrics get metrics {
@@ -173,6 +180,28 @@ class LeakMonitorService extends ChangeNotifier {
   void setSoundAlarm(bool enabled) {
     _soundAlarmEnabled = enabled;
     notifyListeners();
+  }
+
+  void setDarkMode(bool enabled) {
+    if (_isDarkMode == enabled) return;
+    _isDarkMode = enabled;
+    notifyListeners();
+    _saveThemePreference();
+  }
+
+  Future<void> _loadPersistedTheme() async {
+    final data = await _storage.readState();
+    final savedDark = data['isDarkMode'];
+    if (savedDark is bool && savedDark != _isDarkMode) {
+      _isDarkMode = savedDark;
+      notifyListeners();
+    }
+  }
+
+  Future<void> _saveThemePreference() async {
+    final existing = await _storage.readState();
+    existing['isDarkMode'] = _isDarkMode;
+    await _storage.writeState(existing);
   }
 
   void toggleSensorLeak(String sensorId) {

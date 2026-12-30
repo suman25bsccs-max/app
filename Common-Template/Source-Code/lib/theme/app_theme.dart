@@ -195,4 +195,133 @@ abstract final class AppTheme {
       ),
     );
   }
+
+  static ThemeData get darkTheme {
+    const darkBorder = Color(0xFF1E3A5F);
+    const colorScheme = ColorScheme(
+      brightness: Brightness.dark,
+      primary: AppColors.skyBlue,
+      onPrimary: AppColors.navyDeep,
+      primaryContainer: AppColors.navyElevated,
+      onPrimaryContainer: AppColors.pureWhite,
+      secondary: AppColors.cobaltBlue,
+      onSecondary: AppColors.pureWhite,
+      secondaryContainer: AppColors.navySurface,
+      onSecondaryContainer: AppColors.pureWhite,
+      error: AppColors.crimson,
+      onError: AppColors.pureWhite,
+      surface: AppColors.navySurface,
+      onSurface: AppColors.pureWhite,
+      onSurfaceVariant: Color(0xFF94A3B8),
+      outline: darkBorder,
+      outlineVariant: Color(0xFF162C4E),
+    );
+
+    const textTheme = TextTheme(
+      headlineMedium: TextStyle(
+        fontSize: 26,
+        fontWeight: FontWeight.w700,
+        letterSpacing: -0.5,
+        color: AppColors.pureWhite,
+      ),
+      headlineSmall: TextStyle(
+        fontSize: 22,
+        fontWeight: FontWeight.w700,
+        letterSpacing: -0.35,
+        color: AppColors.pureWhite,
+      ),
+      titleLarge: TextStyle(
+        fontSize: 18,
+        fontWeight: FontWeight.w700,
+        letterSpacing: -0.2,
+        color: AppColors.pureWhite,
+      ),
+      titleMedium: TextStyle(
+        fontSize: 15,
+        fontWeight: FontWeight.w600,
+        letterSpacing: -0.1,
+        color: AppColors.pureWhite,
+      ),
+      titleSmall: TextStyle(
+        fontSize: 13,
+        fontWeight: FontWeight.w600,
+        color: Color(0xFFE2E8F0),
+      ),
+      bodyMedium: TextStyle(
+        fontSize: 14,
+        height: 1.5,
+        color: Color(0xFFCBD5E1),
+      ),
+      bodySmall: TextStyle(
+        fontSize: 12,
+        height: 1.4,
+        color: Color(0xFF94A3B8),
+      ),
+      labelLarge: TextStyle(
+        fontSize: 13,
+        fontWeight: FontWeight.w600,
+        letterSpacing: 0.1,
+        color: AppColors.skyBlue,
+      ),
+      labelMedium: TextStyle(
+        fontSize: 12,
+        fontWeight: FontWeight.w600,
+        color: AppColors.pureWhite,
+      ),
+    );
+
+    return ThemeData(
+      useMaterial3: true,
+      colorScheme: colorScheme,
+      scaffoldBackgroundColor: AppColors.navyDeep,
+      textTheme: textTheme,
+      appBarTheme: const AppBarTheme(
+        backgroundColor: AppColors.navyDark,
+        foregroundColor: AppColors.pureWhite,
+        elevation: 0,
+        scrolledUnderElevation: 0,
+        centerTitle: false,
+      ),
+      cardTheme: CardThemeData(
+        color: AppColors.navySurface,
+        elevation: 0,
+        margin: EdgeInsets.zero,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadii.md),
+          side: const BorderSide(color: darkBorder),
+        ),
+      ),
+      filledButtonTheme: FilledButtonThemeData(
+        style: FilledButton.styleFrom(
+          backgroundColor: AppColors.royalBlue,
+          foregroundColor: AppColors.pureWhite,
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.md,
+            vertical: 12,
+          ),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppRadii.sm),
+          ),
+        ),
+      ),
+      outlinedButtonTheme: OutlinedButtonThemeData(
+        style: OutlinedButton.styleFrom(
+          foregroundColor: AppColors.pureWhite,
+          side: const BorderSide(color: darkBorder),
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.md,
+            vertical: 12,
+          ),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppRadii.sm),
+          ),
+        ),
+      ),
+      dividerTheme: const DividerThemeData(
+        color: darkBorder,
+        thickness: 1,
+        space: 1,
+      ),
+    );
+  }
 }

@@ -13,7 +13,12 @@ import 'sensors_screen.dart';
 import 'settings_screen.dart';
 
 class AppShell extends StatefulWidget {
-  const AppShell({super.key});
+  const AppShell({
+    super.key,
+    required this.service,
+  });
+
+  final LeakMonitorService service;
 
   @override
   State<AppShell> createState() => _AppShellState();
@@ -21,14 +26,9 @@ class AppShell extends StatefulWidget {
 
 class _AppShellState extends State<AppShell> {
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
-  final LeakMonitorService _service = LeakMonitorService();
   NavSection _selectedSection = NavSection.dashboard;
 
-  @override
-  void dispose() {
-    _service.dispose();
-    super.dispose();
-  }
+  LeakMonitorService get _service => widget.service;
 
   void _selectSection(NavSection section, {bool closeDrawer = false}) {
     setState(() => _selectedSection = section);
@@ -64,7 +64,7 @@ class _AppShellState extends State<AppShell> {
 
             return Scaffold(
               key: _scaffoldKey,
-              backgroundColor: AppColors.iceBackground,
+              backgroundColor: Theme.of(context).scaffoldBackgroundColor,
               drawer: isDesktop
                   ? null
                   : Drawer(

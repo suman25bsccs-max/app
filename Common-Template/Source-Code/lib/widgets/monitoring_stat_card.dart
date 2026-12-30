@@ -84,7 +84,6 @@ class MonitoringStatCard extends StatelessWidget {
             value,
             style: textTheme.headlineMedium?.copyWith(
               fontSize: 28,
-              color: AppColors.slateText,
             ),
           ),
           const SizedBox(height: 4),

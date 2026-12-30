@@ -24,16 +24,17 @@ class TopHeaderBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
+    final scheme = Theme.of(context).colorScheme;
 
     return Container(
       padding: EdgeInsets.symmetric(
         horizontal: isCompact ? AppSpacing.md : AppSpacing.lg,
         vertical: AppSpacing.md,
       ),
-      decoration: const BoxDecoration(
-        color: AppColors.pureWhite,
+      decoration: BoxDecoration(
+        color: scheme.surface,
         border: Border(
-          bottom: BorderSide(color: AppColors.borderLight),
+          bottom: BorderSide(color: scheme.outline),
         ),
       ),
       child: Row(
@@ -42,7 +43,7 @@ class TopHeaderBar extends StatelessWidget {
             IconButton(
               onPressed: onMenuPressed,
               icon: const Icon(Icons.menu_rounded),
-              color: AppColors.navyDark,
+              color: scheme.onSurface,
               tooltip: 'Open navigation menu',
             ),
             const SizedBox(width: AppSpacing.xs),

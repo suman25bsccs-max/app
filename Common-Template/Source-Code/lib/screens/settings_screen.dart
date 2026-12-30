@@ -23,6 +23,28 @@ class SettingsScreen extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
+                  'Appearance',
+                  style: Theme.of(context).textTheme.titleLarge,
+                ),
+                const SizedBox(height: AppSpacing.sm),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Dark Mode'),
+                  subtitle: const Text(
+                    'Switch between dark navy and light ice dashboard themes.',
+                  ),
+                  value: service.isDarkMode,
+                  onChanged: service.setDarkMode,
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: AppSpacing.md),
+          PremiumCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
                   'Automation & Protection',
                   style: Theme.of(context).textTheme.titleLarge,
                 ),

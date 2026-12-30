@@ -23,14 +23,15 @@ class PremiumCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final radius = BorderRadius.circular(AppRadii.md);
+    final scheme = Theme.of(context).colorScheme;
 
     return Container(
       decoration: BoxDecoration(
-        color: gradient == null ? (backgroundColor ?? AppColors.pureWhite) : null,
+        color: gradient == null ? (backgroundColor ?? scheme.surface) : null,
         gradient: gradient,
         borderRadius: radius,
         border: Border.all(
-          color: borderColor ?? AppColors.borderLight,
+          color: borderColor ?? scheme.outline,
           width: 1,
         ),
         boxShadow: AppShadows.card,

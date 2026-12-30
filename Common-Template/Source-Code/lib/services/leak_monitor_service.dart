@@ -122,6 +122,30 @@ class LeakMonitorService extends ChangeNotifier {
     notifyListeners();
   }
 
+  void updateSensor({
+    required String sensorId,
+    required String name,
+    required int floor,
+    required String room,
+    required double x,
+    required double y,
+  }) {
+    final idx = _sensors.indexWhere((s) => s.id == sensorId);
+    if (idx == -1) return;
+
+    final clampedFloor = floor.clamp(1, 3);
+    final current = _sensors[idx];
+    _sensors[idx] = current.copyWith(
+      name: name.trim().isEmpty ? current.name : name.trim(),
+      floor: clampedFloor,
+      room: room,
+      x: x.clamp(0.06, 0.94),
+      y: y.clamp(0.10, 0.90),
+      lastUpdated: DateTime.now(),
+    );
+    notifyListeners();
+  }
+
   void toggleValve() {
     _valveState =
         _valveState == ValveState.open ? ValveState.closed : ValveState.open;

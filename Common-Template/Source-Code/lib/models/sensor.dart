@@ -35,6 +35,11 @@ class WaterSensor {
   bool get hasLeak => status == SensorStatus.leakDetected;
 
   WaterSensor copyWith({
+    String? name,
+    int? floor,
+    String? room,
+    double? x,
+    double? y,
     SensorStatus? status,
     int? moistureLevel,
     double? flowRateLpm,
@@ -43,11 +48,11 @@ class WaterSensor {
   }) {
     return WaterSensor(
       id: id,
-      name: name,
-      floor: floor,
-      room: room,
-      x: x,
-      y: y,
+      name: name ?? this.name,
+      floor: floor ?? this.floor,
+      room: room ?? this.room,
+      x: x ?? this.x,
+      y: y ?? this.y,
       status: status ?? this.status,
       moistureLevel: moistureLevel ?? this.moistureLevel,
       flowRateLpm: flowRateLpm ?? this.flowRateLpm,

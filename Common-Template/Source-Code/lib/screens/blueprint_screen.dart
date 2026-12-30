@@ -5,6 +5,7 @@ import '../services/leak_monitor_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/add_sensor_dialog.dart';
 import '../widgets/blueprint_canvas.dart';
+import '../widgets/edit_sensor_dialog.dart';
 import '../widgets/premium_card.dart';
 import '../widgets/sensor_actions.dart';
 import '../widgets/status_badge.dart';
@@ -194,6 +195,22 @@ class _BlueprintScreenState extends State<BlueprintScreen> {
                       sensor: selectedSensor,
                       onToggleLeak: () =>
                           widget.service.toggleSensorLeak(selectedSensor.id),
+                      onEdit: () async {
+                        final saved = await showDialog<bool>(
+                          context: context,
+                          builder: (_) => EditSensorDialog(
+                            service: widget.service,
+                            sensor: selectedSensor,
+                          ),
+                        );
+                        if (saved == true && mounted) {
+                          final updated = widget.service.sensors.firstWhere(
+                            (s) => s.id == selectedSensor.id,
+                            orElse: () => selectedSensor,
+                          );
+                          widget.service.selectFloor(updated.floor);
+                        }
+                      },
                       onRemove: () async {
                         final removed = await confirmAndRemoveSensor(
                           context: context,
@@ -318,11 +335,13 @@ class _SensorInspectorCard extends StatelessWidget {
   const _SensorInspectorCard({
     required this.sensor,
     required this.onToggleLeak,
+    required this.onEdit,
     required this.onRemove,
   });
 
   final WaterSensor sensor;
   final VoidCallback onToggleLeak;
+  final VoidCallback onEdit;
   final VoidCallback onRemove;
 
   @override
@@ -405,19 +424,30 @@ class _SensorInspectorCard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: AppSpacing.sm),
-          SizedBox(
-            width: double.infinity,
-            child: OutlinedButton.icon(
-              onPressed: onRemove,
-              style: OutlinedButton.styleFrom(
-                foregroundColor: AppColors.crimson,
-                side: BorderSide(
-                  color: AppColors.crimson.withValues(alpha: 0.4),
+          Row(
+            children: [
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: onEdit,
+                  icon: const Icon(Icons.edit_outlined, size: 18),
+                  label: const Text('Edit'),
                 ),
               ),
-              icon: const Icon(Icons.delete_outline_rounded, size: 18),
-              label: const Text('Remove Sensor'),
-            ),
+              const SizedBox(width: AppSpacing.sm),
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: onRemove,
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: AppColors.crimson,
+                    side: BorderSide(
+                      color: AppColors.crimson.withValues(alpha: 0.4),
+                    ),
+                  ),
+                  icon: const Icon(Icons.delete_outline_rounded, size: 18),
+                  label: const Text('Remove'),
+                ),
+              ),
+            ],
           ),
         ],
       ),

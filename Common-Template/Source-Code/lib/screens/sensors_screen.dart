@@ -4,6 +4,7 @@ import '../models/sensor.dart';
 import '../services/leak_monitor_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/add_sensor_dialog.dart';
+import '../widgets/edit_sensor_dialog.dart';
 import '../widgets/premium_card.dart';
 import '../widgets/sensor_actions.dart';
 import '../widgets/status_badge.dart';
@@ -157,6 +158,22 @@ class _SensorsScreenState extends State<SensorsScreen> {
                                 ),
                               ),
                               const SizedBox(width: AppSpacing.sm),
+                              IconButton(
+                                tooltip: 'Edit sensor',
+                                onPressed: () {
+                                  showDialog<bool>(
+                                    context: context,
+                                    builder: (_) => EditSensorDialog(
+                                      service: widget.service,
+                                      sensor: sensor,
+                                    ),
+                                  );
+                                },
+                                icon: const Icon(
+                                  Icons.edit_outlined,
+                                  color: AppColors.royalBlue,
+                                ),
+                              ),
                               IconButton(
                                 tooltip: 'Remove sensor',
                                 onPressed: () => confirmAndRemoveSensor(

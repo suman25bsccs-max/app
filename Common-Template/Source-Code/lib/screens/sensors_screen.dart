@@ -238,19 +238,20 @@ class _FilterChipButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     return ChoiceChip(
       label: Text(label),
       selected: selected,
       onSelected: (_) => onTap(),
       selectedColor: AppColors.royalBlue,
-      backgroundColor: AppColors.pureWhite,
+      backgroundColor: scheme.surface,
       labelStyle: TextStyle(
-        color: selected ? AppColors.pureWhite : AppColors.slateText,
+        color: selected ? AppColors.pureWhite : scheme.onSurface,
         fontWeight: FontWeight.w600,
         fontSize: 13,
       ),
       side: BorderSide(
-        color: selected ? AppColors.royalBlue : AppColors.borderLight,
+        color: selected ? AppColors.royalBlue : scheme.outline,
       ),
     );
   }

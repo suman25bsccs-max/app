@@ -7,6 +7,7 @@ import '../widgets/add_sensor_dialog.dart';
 import '../widgets/edit_sensor_dialog.dart';
 import '../widgets/premium_card.dart';
 import '../widgets/sensor_actions.dart';
+import '../widgets/sensor_details_dialog.dart';
 import '../widgets/status_badge.dart';
 
 class SensorsScreen extends StatefulWidget {
@@ -96,6 +97,10 @@ class _SensorsScreenState extends State<SensorsScreen> {
                       borderColor: sensor.hasLeak
                           ? AppColors.crimson.withValues(alpha: 0.45)
                           : AppColors.borderLight,
+                      onTap: () => showSensorDetailsDialog(
+                        context: context,
+                        sensor: sensor,
+                      ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [

@@ -8,6 +8,7 @@ import '../widgets/blueprint_canvas.dart';
 import '../widgets/edit_sensor_dialog.dart';
 import '../widgets/premium_card.dart';
 import '../widgets/sensor_actions.dart';
+import '../widgets/sensor_details_dialog.dart';
 import '../widgets/status_badge.dart';
 
 class BlueprintScreen extends StatefulWidget {
@@ -389,8 +390,25 @@ class _SensorInspectorCard extends StatelessWidget {
           const Divider(),
           const SizedBox(height: AppSpacing.md),
           _InspectorRow(
-            label: 'Moisture Level',
-            value: '${sensor.moistureLevel}%',
+            label: 'Sensor ID',
+            value: sensor.id,
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          _InspectorRow(
+            label: 'Location',
+            value: 'Floor ${sensor.floor} • ${sensor.room}',
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          _InspectorRow(
+            label: 'Connection',
+            value: sensor.isOnline ? 'Online' : 'Offline',
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          _InspectorRow(
+            label: 'Leakage Status',
+            value: sensor.hasLeak
+                ? 'Leak (${sensor.moistureLevel}%)'
+                : 'Dry (${sensor.moistureLevel}%)',
           ),
           const SizedBox(height: AppSpacing.sm),
           _InspectorRow(
@@ -401,6 +419,18 @@ class _SensorInspectorCard extends StatelessWidget {
           _InspectorRow(
             label: 'Battery Health',
             value: '${sensor.batteryPercent}%',
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          Align(
+            alignment: Alignment.centerRight,
+            child: TextButton.icon(
+              onPressed: () => showSensorDetailsDialog(
+                context: context,
+                sensor: sensor,
+              ),
+              icon: const Icon(Icons.open_in_new_rounded, size: 16),
+              label: const Text('Full Details'),
+            ),
           ),
           const SizedBox(height: AppSpacing.lg),
           SizedBox(

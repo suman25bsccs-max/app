@@ -520,7 +520,7 @@ class LeakMonitorService extends ChangeNotifier {
         status: SensorStatus.active,
         moistureLevel: 19,
         flowRateLpm: 0.4,
-        batteryPercent: 84,
+        batteryPercent: 16,
         lastUpdated: now.subtract(const Duration(minutes: 4)),
       ),
     ]);

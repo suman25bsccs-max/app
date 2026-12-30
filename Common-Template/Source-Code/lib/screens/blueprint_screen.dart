@@ -9,7 +9,7 @@ import '../widgets/edit_sensor_dialog.dart';
 import '../widgets/premium_card.dart';
 import '../widgets/sensor_actions.dart';
 import '../widgets/sensor_details_dialog.dart';
-import '../widgets/status_badge.dart';
+import '../widgets/sensor_status_helper.dart';
 
 class BlueprintScreen extends StatefulWidget {
   const BlueprintScreen({
@@ -169,19 +169,23 @@ class _BlueprintScreenState extends State<BlueprintScreen> {
                     children: [
                       _LegendItem(
                         color: AppColors.skyBlue,
-                        label: 'Water Pipe Line',
+                        label: 'Water Pipe',
                       ),
                       _LegendItem(
                         color: AppColors.emerald,
-                        label: 'Active Sensor',
+                        label: 'Normal',
                       ),
                       _LegendItem(
                         color: AppColors.crimson,
-                        label: 'Leak Detected',
+                        label: 'Leakage',
                       ),
                       _LegendItem(
-                        color: AppColors.amber,
-                        label: 'Offline Sensor',
+                        color: Color(0xFFEAB308),
+                        label: 'Low Battery',
+                      ),
+                      _LegendItem(
+                        color: AppColors.mutedSlate,
+                        label: 'Offline',
                       ),
                     ],
                   ),
@@ -347,23 +351,7 @@ class _SensorInspectorCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final badge = switch (sensor.status) {
-      SensorStatus.active => const StatusBadge(
-          label: 'Normal',
-          color: AppColors.emerald,
-          backgroundColor: AppColors.emeraldSoft,
-        ),
-      SensorStatus.leakDetected => const StatusBadge(
-          label: 'Leak Detected',
-          color: AppColors.crimson,
-          backgroundColor: AppColors.crimsonSoft,
-        ),
-      SensorStatus.offline => const StatusBadge(
-          label: 'Offline',
-          color: AppColors.amber,
-          backgroundColor: AppColors.amberSoft,
-        ),
-    };
+    final badge = buildSensorStatusBadge(sensor);
 
     return PremiumCard(
       padding: const EdgeInsets.all(AppSpacing.md),

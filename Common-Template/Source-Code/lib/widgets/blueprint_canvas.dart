@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../models/floor_plan.dart';
 import '../models/sensor.dart';
 import '../theme/app_theme.dart';
+import 'sensor_status_helper.dart';
 
 class BlueprintCanvas extends StatelessWidget {
   const BlueprintCanvas({
@@ -132,11 +133,8 @@ class _SensorMarker extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = switch (sensor.status) {
-      SensorStatus.active => AppColors.emerald,
-      SensorStatus.leakDetected => AppColors.crimson,
-      SensorStatus.offline => AppColors.amber,
-    };
+    final visual = resolveSensorVisualStatus(sensor);
+    final color = visual.color;
 
     return Positioned(
       left: left - 20,
@@ -144,7 +142,7 @@ class _SensorMarker extends StatelessWidget {
       child: GestureDetector(
         onTap: onTap,
         child: Tooltip(
-          message: '${sensor.name} (${sensor.room})',
+          message: '${sensor.name} (${sensor.room}) • ${visual.label}',
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -153,7 +151,7 @@ class _SensorMarker extends StatelessWidget {
                 height: 36,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: color.withValues(alpha: sensor.hasLeak ? 0.28 : 0.20),
+                  color: color.withValues(alpha: sensor.hasLeak ? 0.28 : 0.22),
                   border: Border.all(
                     color: isSelected ? AppColors.pureWhite : color,
                     width: isSelected ? 2.5 : 1.8,
@@ -166,11 +164,7 @@ class _SensorMarker extends StatelessWidget {
                   ],
                 ),
                 child: Icon(
-                  sensor.hasLeak
-                      ? Icons.water_damage_rounded
-                      : sensor.status == SensorStatus.offline
-                          ? Icons.sensors_off_rounded
-                          : Icons.sensors_rounded,
+                  visual.icon,
                   color: AppColors.pureWhite,
                   size: 18,
                 ),

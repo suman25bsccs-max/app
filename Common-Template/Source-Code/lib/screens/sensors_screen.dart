@@ -8,7 +8,7 @@ import '../widgets/edit_sensor_dialog.dart';
 import '../widgets/premium_card.dart';
 import '../widgets/sensor_actions.dart';
 import '../widgets/sensor_details_dialog.dart';
-import '../widgets/status_badge.dart';
+import '../widgets/sensor_status_helper.dart';
 
 class SensorsScreen extends StatefulWidget {
   const SensorsScreen({
@@ -89,7 +89,7 @@ class _SensorsScreenState extends State<SensorsScreen> {
                 spacing: AppSpacing.md,
                 runSpacing: AppSpacing.md,
                 children: sensors.map((sensor) {
-                  final badge = _statusBadge(sensor.status);
+                  final badge = buildSensorStatusBadge(sensor);
                   return SizedBox(
                     width: itemWidth,
                     child: PremiumCard(
@@ -204,29 +204,6 @@ class _SensorsScreenState extends State<SensorsScreen> {
         ],
       ),
     );
-  }
-
-  StatusBadge _statusBadge(SensorStatus status) {
-    switch (status) {
-      case SensorStatus.active:
-        return const StatusBadge(
-          label: 'Active',
-          color: AppColors.emerald,
-          backgroundColor: AppColors.emeraldSoft,
-        );
-      case SensorStatus.leakDetected:
-        return const StatusBadge(
-          label: 'Leak',
-          color: AppColors.crimson,
-          backgroundColor: AppColors.crimsonSoft,
-        );
-      case SensorStatus.offline:
-        return const StatusBadge(
-          label: 'Offline',
-          color: AppColors.amber,
-          backgroundColor: AppColors.amberSoft,
-        );
-    }
   }
 }
 

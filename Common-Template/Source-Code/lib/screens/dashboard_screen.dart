@@ -186,7 +186,9 @@ class DashboardScreen extends StatelessWidget {
                 valveState: metrics.valveState,
                 pressureBar: metrics.pressureBar,
                 autoShutoffEnabled: metrics.autoShutoffEnabled,
+                autoShutoffTriggered: service.autoShutoffTriggered,
                 onToggleValve: service.toggleValve,
+                onSetValveOpen: service.setValveOpen,
               );
 
               final floorSummaryCard = PremiumCard(

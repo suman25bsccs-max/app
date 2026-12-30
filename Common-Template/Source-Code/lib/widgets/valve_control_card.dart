@@ -11,13 +11,17 @@ class ValveControlCard extends StatelessWidget {
     required this.valveState,
     required this.pressureBar,
     required this.autoShutoffEnabled,
+    required this.autoShutoffTriggered,
     required this.onToggleValve,
+    required this.onSetValveOpen,
   });
 
   final ValveState valveState;
   final double pressureBar;
   final bool autoShutoffEnabled;
+  final bool autoShutoffTriggered;
   final VoidCallback onToggleValve;
+  final ValueChanged<bool> onSetValveOpen;
 
   @override
   Widget build(BuildContext context) {
@@ -53,7 +57,7 @@ class ValveControlCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Valve Status',
+                      'Smart Valve Control',
                       style: Theme.of(context).textTheme.bodySmall?.copyWith(
                             fontWeight: FontWeight.w600,
                           ),
@@ -66,13 +70,53 @@ class ValveControlCard extends StatelessWidget {
                 ),
               ),
               StatusBadge(
-                label: isOpen ? 'OPEN' : 'CLOSED',
+                label: isOpen ? 'ON' : 'OFF',
                 color: statusColor,
                 backgroundColor:
                     isOpen ? AppColors.emeraldSoft : AppColors.crimsonSoft,
               ),
+              const SizedBox(width: 6),
+              Switch(
+                value: isOpen,
+                onChanged: onSetValveOpen,
+                activeThumbColor: AppColors.emerald,
+              ),
             ],
           ),
+          if (autoShutoffTriggered && !isOpen) ...[
+            const SizedBox(height: AppSpacing.sm),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+              decoration: BoxDecoration(
+                color: AppColors.crimsonSoft,
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(
+                  color: AppColors.crimson.withValues(alpha: 0.35),
+                ),
+              ),
+              child: const Row(
+                children: [
+                  Icon(
+                    Icons.shield_outlined,
+                    size: 15,
+                    color: AppColors.crimson,
+                  ),
+                  SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      'Auto-shutoff engaged due to active leak detection',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.crimson,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
           const SizedBox(height: AppSpacing.md),
           Row(
             children: [
@@ -101,10 +145,10 @@ class ValveControlCard extends StatelessWidget {
                     isOpen ? AppColors.navyDark : AppColors.emerald,
               ),
               icon: Icon(
-                isOpen ? Icons.lock_outline_rounded : Icons.lock_open_rounded,
+                isOpen ? Icons.power_settings_new_rounded : Icons.water_drop_rounded,
                 size: 18,
               ),
-              label: Text(isOpen ? 'Close Main Valve' : 'Open Main Valve'),
+              label: Text(isOpen ? 'Turn Valve OFF' : 'Turn Valve ON'),
             ),
           ),
         ],

@@ -15,6 +15,7 @@ class LeakMonitorService extends ChangeNotifier {
   final List<WaterAlert> _alerts = [];
   ValveState _valveState = ValveState.open;
   bool _autoShutoffEnabled = true;
+  bool _autoShutoffTriggered = false;
   bool _pushNotificationsEnabled = true;
   bool _soundAlarmEnabled = true;
   int _selectedFloor = 1;
@@ -25,6 +26,7 @@ class LeakMonitorService extends ChangeNotifier {
       _alerts.where((a) => !a.isResolved).toList(growable: false);
   ValveState get valveState => _valveState;
   bool get autoShutoffEnabled => _autoShutoffEnabled;
+  bool get autoShutoffTriggered => _autoShutoffTriggered;
   bool get pushNotificationsEnabled => _pushNotificationsEnabled;
   bool get soundAlarmEnabled => _soundAlarmEnabled;
   int get selectedFloor => _selectedFloor;
@@ -147,8 +149,14 @@ class LeakMonitorService extends ChangeNotifier {
   }
 
   void toggleValve() {
-    _valveState =
-        _valveState == ValveState.open ? ValveState.closed : ValveState.open;
+    setValveOpen(_valveState == ValveState.closed);
+  }
+
+  void setValveOpen(bool isOpen) {
+    _valveState = isOpen ? ValveState.open : ValveState.closed;
+    if (isOpen) {
+      _autoShutoffTriggered = false;
+    }
     notifyListeners();
   }
 
@@ -208,6 +216,7 @@ class LeakMonitorService extends ChangeNotifier {
       );
       if (_autoShutoffEnabled) {
         _valveState = ValveState.closed;
+        _autoShutoffTriggered = true;
       }
     }
 

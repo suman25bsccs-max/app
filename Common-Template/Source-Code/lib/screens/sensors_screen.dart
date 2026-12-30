@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../models/sensor.dart';
 import '../services/leak_monitor_service.dart';
 import '../theme/app_theme.dart';
+import '../widgets/add_sensor_dialog.dart';
 import '../widgets/premium_card.dart';
 import '../widgets/status_badge.dart';
 
@@ -32,21 +33,41 @@ class _SensorsScreenState extends State<SensorsScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Wrap(
-            spacing: AppSpacing.sm,
-            runSpacing: AppSpacing.sm,
+          Row(
             children: [
-              _FilterChipButton(
-                label: 'All Floors (${widget.service.sensors.length})',
-                selected: _floorFilter == null,
-                onTap: () => setState(() => _floorFilter = null),
-              ),
-              for (var floor = 1; floor <= 3; floor++)
-                _FilterChipButton(
-                  label: 'Floor $floor',
-                  selected: _floorFilter == floor,
-                  onTap: () => setState(() => _floorFilter = floor),
+              Expanded(
+                child: Wrap(
+                  spacing: AppSpacing.sm,
+                  runSpacing: AppSpacing.sm,
+                  children: [
+                    _FilterChipButton(
+                      label: 'All Floors (${widget.service.sensors.length})',
+                      selected: _floorFilter == null,
+                      onTap: () => setState(() => _floorFilter = null),
+                    ),
+                    for (var floor = 1; floor <= 3; floor++)
+                      _FilterChipButton(
+                        label: 'Floor $floor',
+                        selected: _floorFilter == floor,
+                        onTap: () => setState(() => _floorFilter = floor),
+                      ),
+                  ],
                 ),
+              ),
+              const SizedBox(width: AppSpacing.sm),
+              FilledButton.icon(
+                onPressed: () {
+                  showDialog<WaterSensor>(
+                    context: context,
+                    builder: (_) => AddSensorDialog(
+                      service: widget.service,
+                      initialFloor: _floorFilter ?? 1,
+                    ),
+                  );
+                },
+                icon: const Icon(Icons.add_rounded, size: 18),
+                label: const Text('Add Sensor'),
+              ),
             ],
           ),
           const SizedBox(height: AppSpacing.lg),

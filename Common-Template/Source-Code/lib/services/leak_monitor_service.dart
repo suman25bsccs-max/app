@@ -61,6 +61,59 @@ class LeakMonitorService extends ChangeNotifier {
     notifyListeners();
   }
 
+  HouseFloor floorData(int floor) {
+    return houseFloors.firstWhere(
+      (f) => f.floorNumber == floor,
+      orElse: () => houseFloors.first,
+    );
+  }
+
+  String roomForPoint(int floor, double x, double y) {
+    final floorInfo = floorData(floor);
+    final point = Offset(x, y);
+    for (final room in floorInfo.rooms) {
+      if (room.bounds.contains(point)) {
+        return room.name;
+      }
+    }
+    return floorInfo.rooms.first.name;
+  }
+
+  WaterSensor addSensor({
+    required String name,
+    required int floor,
+    required String room,
+    required double x,
+    required double y,
+  }) {
+    final clampedFloor = floor.clamp(1, 3);
+    final floorCount = _sensors.where((s) => s.floor == clampedFloor).length + 1;
+    var candidateId = 'SN-$clampedFloor${floorCount.toString().padLeft(2, '0')}';
+    var suffix = floorCount;
+    while (_sensors.any((s) => s.id == candidateId)) {
+      suffix++;
+      candidateId = 'SN-$clampedFloor${suffix.toString().padLeft(2, '0')}';
+    }
+
+    final sensor = WaterSensor(
+      id: candidateId,
+      name: name.trim().isEmpty ? '$room Node' : name.trim(),
+      floor: clampedFloor,
+      room: room,
+      x: x.clamp(0.06, 0.94),
+      y: y.clamp(0.10, 0.90),
+      status: SensorStatus.active,
+      moistureLevel: 12,
+      flowRateLpm: 0.4,
+      batteryPercent: 100,
+      lastUpdated: DateTime.now(),
+    );
+
+    _sensors.add(sensor);
+    notifyListeners();
+    return sensor;
+  }
+
   void toggleValve() {
     _valveState =
         _valveState == ValveState.open ? ValveState.closed : ValveState.open;

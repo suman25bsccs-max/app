@@ -11,12 +11,16 @@ class BlueprintCanvas extends StatelessWidget {
     required this.sensors,
     required this.selectedSensorId,
     required this.onSelectSensor,
+    this.isPlacementMode = false,
+    this.onTapBlueprint,
   });
 
   final HouseFloor floor;
   final List<WaterSensor> sensors;
   final String? selectedSensorId;
   final ValueChanged<WaterSensor> onSelectSensor;
+  final bool isPlacementMode;
+  final ValueChanged<Offset>? onTapBlueprint;
 
   @override
   Widget build(BuildContext context) {
@@ -27,8 +31,10 @@ class BlueprintCanvas extends StatelessWidget {
           color: const Color(0xFF09172E),
           borderRadius: BorderRadius.circular(AppRadii.md),
           border: Border.all(
-            color: AppColors.skyBlue.withValues(alpha: 0.35),
-            width: 1.5,
+            color: isPlacementMode
+                ? AppColors.emerald
+                : AppColors.skyBlue.withValues(alpha: 0.35),
+            width: isPlacementMode ? 2.0 : 1.5,
           ),
           boxShadow: AppShadows.elevated,
         ),
@@ -39,21 +45,67 @@ class BlueprintCanvas extends StatelessWidget {
               final width = constraints.maxWidth;
               final height = constraints.maxHeight;
 
-              return Stack(
-                children: [
-                  CustomPaint(
-                    size: Size(width, height),
-                    painter: _BlueprintPainter(floor: floor),
-                  ),
-                  for (final sensor in sensors)
-                    _SensorMarker(
-                      sensor: sensor,
-                      left: sensor.x * width,
-                      top: sensor.y * height,
-                      isSelected: sensor.id == selectedSensorId,
-                      onTap: () => onSelectSensor(sensor),
+              return GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTapDown: isPlacementMode && onTapBlueprint != null
+                    ? (details) {
+                        final nx =
+                            (details.localPosition.dx / width).clamp(0.06, 0.94);
+                        final ny =
+                            (details.localPosition.dy / height).clamp(0.10, 0.90);
+                        onTapBlueprint!(Offset(nx, ny));
+                      }
+                    : null,
+                child: Stack(
+                  children: [
+                    CustomPaint(
+                      size: Size(width, height),
+                      painter: _BlueprintPainter(floor: floor),
                     ),
-                ],
+                    for (final sensor in sensors)
+                      _SensorMarker(
+                        sensor: sensor,
+                        left: sensor.x * width,
+                        top: sensor.y * height,
+                        isSelected: sensor.id == selectedSensorId,
+                        onTap: () => onSelectSensor(sensor),
+                      ),
+                    if (isPlacementMode)
+                      Positioned(
+                        top: 10,
+                        right: 10,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 6,
+                          ),
+                          decoration: BoxDecoration(
+                            color: AppColors.emerald.withValues(alpha: 0.92),
+                            borderRadius: BorderRadius.circular(AppRadii.pill),
+                          ),
+                          child: const Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                Icons.add_location_alt_rounded,
+                                size: 15,
+                                color: AppColors.pureWhite,
+                              ),
+                              SizedBox(width: 6),
+                              Text(
+                                'Tap any room to place sensor',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
+                                  color: AppColors.pureWhite,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
               );
             },
           ),

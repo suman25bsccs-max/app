@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../models/sensor.dart';
 import '../services/leak_monitor_service.dart';
 import '../theme/app_theme.dart';
+import '../widgets/add_sensor_dialog.dart';
 import '../widgets/blueprint_canvas.dart';
 import '../widgets/premium_card.dart';
 import '../widgets/status_badge.dart';
@@ -21,6 +22,25 @@ class BlueprintScreen extends StatefulWidget {
 
 class _BlueprintScreenState extends State<BlueprintScreen> {
   String? _selectedSensorId;
+  bool _isPlacementMode = false;
+
+  Future<void> _openAddSensorDialog({Offset? position}) async {
+    final created = await showDialog<WaterSensor>(
+      context: context,
+      builder: (_) => AddSensorDialog(
+        service: widget.service,
+        initialFloor: widget.service.selectedFloor,
+        initialPosition: position,
+      ),
+    );
+    if (created != null && mounted) {
+      widget.service.selectFloor(created.floor);
+      setState(() {
+        _selectedSensorId = created.id;
+        _isPlacementMode = false;
+      });
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -74,21 +94,47 @@ class _BlueprintScreenState extends State<BlueprintScreen> {
                     Wrap(
                       spacing: AppSpacing.sm,
                       runSpacing: AppSpacing.sm,
-                      children: floors.map((floor) {
-                        final isActive =
-                            floor.floorNumber == selectedFloorNumber;
-                        final leakCount =
-                            widget.service.leaksOnFloor(floor.floorNumber);
-                        return _FloorSwitchButton(
-                          label: floor.shortLabel,
-                          isSelected: isActive,
-                          leakCount: leakCount,
-                          onTap: () {
-                            widget.service.selectFloor(floor.floorNumber);
-                            setState(() => _selectedSensorId = null);
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        ...floors.map((floor) {
+                          final isActive =
+                              floor.floorNumber == selectedFloorNumber;
+                          final leakCount =
+                              widget.service.leaksOnFloor(floor.floorNumber);
+                          return _FloorSwitchButton(
+                            label: floor.shortLabel,
+                            isSelected: isActive,
+                            leakCount: leakCount,
+                            onTap: () {
+                              widget.service.selectFloor(floor.floorNumber);
+                              setState(() => _selectedSensorId = null);
+                            },
+                          );
+                        }),
+                        FilledButton.icon(
+                          onPressed: () {
+                            setState(
+                              () => _isPlacementMode = !_isPlacementMode,
+                            );
                           },
-                        );
-                      }).toList(),
+                          style: FilledButton.styleFrom(
+                            backgroundColor: _isPlacementMode
+                                ? AppColors.emerald
+                                : AppColors.navyDark,
+                          ),
+                          icon: Icon(
+                            _isPlacementMode
+                                ? Icons.close_rounded
+                                : Icons.add_location_alt_rounded,
+                            size: 18,
+                          ),
+                          label: Text(
+                            _isPlacementMode
+                                ? 'Cancel Placement'
+                                : 'Place Sensor',
+                          ),
+                        ),
+                      ],
                     ),
                   ],
                 );
@@ -107,6 +153,8 @@ class _BlueprintScreenState extends State<BlueprintScreen> {
                     floor: currentFloor,
                     sensors: floorSensors,
                     selectedSensorId: selectedSensor?.id,
+                    isPlacementMode: _isPlacementMode,
+                    onTapBlueprint: (pos) => _openAddSensorDialog(position: pos),
                     onSelectSensor: (sensor) {
                       setState(() => _selectedSensorId = sensor.id);
                     },

@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
+import '../models/app_notification.dart';
 import '../models/floor_plan.dart';
 import '../models/sensor.dart';
 import '../models/system_status.dart';
@@ -11,12 +14,16 @@ class LeakMonitorService extends ChangeNotifier {
   LeakMonitorService({LocalStorageService? storage})
       : _storage = storage ?? LocalStorageService() {
     _initData();
+    _syncInitialNotifications();
     _loadPersistedTheme();
   }
 
   final LocalStorageService _storage;
   final List<WaterSensor> _sensors = [];
   final List<WaterAlert> _alerts = [];
+  final List<AppNotification> _notifications = [];
+  final StreamController<AppNotification> _notificationStream =
+      StreamController<AppNotification>.broadcast();
   ValveState _valveState = ValveState.open;
   bool _autoShutoffEnabled = true;
   bool _autoShutoffTriggered = false;
@@ -29,6 +36,10 @@ class LeakMonitorService extends ChangeNotifier {
   List<WaterAlert> get alerts => List.unmodifiable(_alerts);
   List<WaterAlert> get activeAlerts =>
       _alerts.where((a) => !a.isResolved).toList(growable: false);
+  List<AppNotification> get notifications => List.unmodifiable(_notifications);
+  int get unreadNotificationsCount =>
+      _notifications.where((n) => !n.isRead).length;
+  Stream<AppNotification> get onNewNotification => _notificationStream.stream;
   ValveState get valveState => _valveState;
   bool get autoShutoffEnabled => _autoShutoffEnabled;
   bool get autoShutoffTriggered => _autoShutoffTriggered;
@@ -248,9 +259,87 @@ class LeakMonitorService extends ChangeNotifier {
         _valveState = ValveState.closed;
         _autoShutoffTriggered = true;
       }
+      _emitNotification(
+        sensorId: current.id,
+        title: 'Leak Detected: ${current.name}',
+        message:
+            '${current.room} (Floor ${current.floor}) • Flow 6.8 L/min',
+        category: NotificationCategory.leak,
+      );
     }
 
     notifyListeners();
+  }
+
+  void markNotificationRead(String id) {
+    final idx = _notifications.indexWhere((n) => n.id == id);
+    if (idx == -1 || _notifications[idx].isRead) return;
+    _notifications[idx] = _notifications[idx].copyWith(isRead: true);
+    notifyListeners();
+  }
+
+  void markAllNotificationsRead() {
+    for (var i = 0; i < _notifications.length; i++) {
+      _notifications[i] = _notifications[i].copyWith(isRead: true);
+    }
+    notifyListeners();
+  }
+
+  void _emitNotification({
+    required String sensorId,
+    required String title,
+    required String message,
+    required NotificationCategory category,
+    bool broadcast = true,
+  }) {
+    final notification = AppNotification(
+      id: 'NTF-${DateTime.now().microsecondsSinceEpoch}',
+      sensorId: sensorId,
+      title: title,
+      message: message,
+      category: category,
+      timestamp: DateTime.now(),
+    );
+    _notifications.insert(0, notification);
+    if (broadcast && _pushNotificationsEnabled) {
+      _notificationStream.add(notification);
+    }
+  }
+
+  void _syncInitialNotifications() {
+    for (final sensor in _sensors) {
+      if (sensor.hasLeak) {
+        _emitNotification(
+          sensorId: sensor.id,
+          title: 'Leak Detected: ${sensor.name}',
+          message: '${sensor.room} • Floor ${sensor.floor}',
+          category: NotificationCategory.leak,
+          broadcast: false,
+        );
+      } else if (sensor.status == SensorStatus.offline) {
+        _emitNotification(
+          sensorId: sensor.id,
+          title: 'Sensor Offline: ${sensor.name}',
+          message: '${sensor.room} • Floor ${sensor.floor}',
+          category: NotificationCategory.offline,
+          broadcast: false,
+        );
+      } else if (sensor.batteryPercent <= 20) {
+        _emitNotification(
+          sensorId: sensor.id,
+          title: 'Low Battery (${sensor.batteryPercent}%): ${sensor.name}',
+          message: '${sensor.room} • Floor ${sensor.floor}',
+          category: NotificationCategory.lowBattery,
+          broadcast: false,
+        );
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    _notificationStream.close();
+    super.dispose();
   }
 
   void resolveAlert(String alertId) {

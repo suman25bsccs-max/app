@@ -9,17 +9,21 @@ class TopHeaderBar extends StatelessWidget {
     required this.title,
     required this.subtitle,
     required this.leakCount,
+    required this.unreadNotifications,
     required this.isCompact,
     this.onMenuPressed,
     this.onAlertsPressed,
+    this.onNotificationsPressed,
   });
 
   final String title;
   final String subtitle;
   final int leakCount;
+  final int unreadNotifications;
   final bool isCompact;
   final VoidCallback? onMenuPressed;
   final VoidCallback? onAlertsPressed;
+  final VoidCallback? onNotificationsPressed;
 
   @override
   Widget build(BuildContext context) {
@@ -86,6 +90,16 @@ class TopHeaderBar extends StatelessWidget {
               backgroundColor: AppColors.emeraldSoft,
               icon: Icons.verified_user_rounded,
             ),
+          const SizedBox(width: AppSpacing.xs),
+          IconButton(
+            tooltip: 'Notifications',
+            onPressed: onNotificationsPressed,
+            icon: Badge(
+              isLabelVisible: unreadNotifications > 0,
+              label: Text('$unreadNotifications'),
+              child: const Icon(Icons.notifications_none_rounded),
+            ),
+          ),
         ],
       ),
     );

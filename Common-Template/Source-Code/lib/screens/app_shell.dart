@@ -1,9 +1,13 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
+import '../models/app_notification.dart';
 import '../services/leak_monitor_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/app_sidebar.dart';
 import '../widgets/leak_alert_banner.dart';
+import '../widgets/notifications_dialog.dart';
 import '../widgets/top_header_bar.dart';
 import 'alerts_screen.dart';
 import 'analytics_screen.dart';
@@ -27,8 +31,37 @@ class AppShell extends StatefulWidget {
 class _AppShellState extends State<AppShell> {
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
   NavSection _selectedSection = NavSection.dashboard;
+  StreamSubscription<AppNotification>? _notificationSub;
 
   LeakMonitorService get _service => widget.service;
+
+  @override
+  void initState() {
+    super.initState();
+    _notificationSub = _service.onNewNotification.listen((notification) {
+      if (!mounted) return;
+      final color = switch (notification.category) {
+        NotificationCategory.leak => AppColors.crimson,
+        NotificationCategory.offline => AppColors.mutedSlate,
+        NotificationCategory.lowBattery => const Color(0xFFEAB308),
+      };
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            backgroundColor: color,
+            content: Text('${notification.title} — ${notification.message}'),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+    });
+  }
+
+  @override
+  void dispose() {
+    _notificationSub?.cancel();
+    super.dispose();
+  }
 
   void _selectSection(NavSection section, {bool closeDrawer = false}) {
     setState(() => _selectedSection = section);
@@ -92,11 +125,18 @@ class _AppShellState extends State<AppShell> {
                             title: _selectedSection.label,
                             subtitle: _selectedSection.subtitle,
                             leakCount: metrics.detectedLeaks,
+                            unreadNotifications:
+                                _service.unreadNotificationsCount,
                             isCompact: !isDesktop,
                             onMenuPressed: () =>
                                 _scaffoldKey.currentState?.openDrawer(),
                             onAlertsPressed: () =>
                                 _selectSection(NavSection.alerts),
+                            onNotificationsPressed: () =>
+                                showNotificationsDialog(
+                              context: context,
+                              service: _service,
+                            ),
                           ),
                           LeakAlertBanner(
                             leakingSensors: _service.sensors

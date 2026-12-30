@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../services/leak_monitor_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/app_sidebar.dart';
+import '../widgets/leak_alert_banner.dart';
 import '../widgets/top_header_bar.dart';
 import 'alerts_screen.dart';
 import 'analytics_screen.dart';
@@ -96,6 +97,16 @@ class _AppShellState extends State<AppShell> {
                                 _scaffoldKey.currentState?.openDrawer(),
                             onAlertsPressed: () =>
                                 _selectSection(NavSection.alerts),
+                          ),
+                          LeakAlertBanner(
+                            leakingSensors: _service.sensors
+                                .where((s) => s.hasLeak)
+                                .toList(growable: false),
+                            onInspectFloor: (floor) {
+                              _service.selectFloor(floor);
+                              _selectSection(NavSection.blueprint);
+                            },
+                            onResolveSensor: _service.toggleSensorLeak,
                           ),
                           Expanded(
                             child: IndexedStack(

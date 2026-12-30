@@ -206,6 +206,7 @@ class LeakMonitorService extends ChangeNotifier {
         WaterAlert(
           id: 'ALT-${now.millisecondsSinceEpoch}',
           sensorId: current.id,
+          sensorName: current.name,
           title: 'Active Leak Detected',
           location: '${current.room} • Floor ${current.floor}',
           floor: current.floor,
@@ -239,6 +240,11 @@ class LeakMonitorService extends ChangeNotifier {
         lastUpdated: DateTime.now(),
       );
     }
+    notifyListeners();
+  }
+
+  void clearResolvedAlerts() {
+    _alerts.removeWhere((a) => a.isResolved);
     notifyListeners();
   }
 
@@ -538,6 +544,7 @@ class LeakMonitorService extends ChangeNotifier {
       WaterAlert(
         id: 'ALT-1001',
         sensorId: 'SN-202',
+        sensorName: 'Washing Machine',
         title: 'Moisture Spike at Washing Machine',
         location: 'Laundry • Floor 2',
         floor: 2,
@@ -548,6 +555,7 @@ class LeakMonitorService extends ChangeNotifier {
       WaterAlert(
         id: 'ALT-1002',
         sensorId: 'SN-204',
+        sensorName: 'Master Tub Valve',
         title: 'Sensor Offline (Low Battery)',
         location: 'Master Bath • Floor 2',
         floor: 2,
@@ -558,6 +566,7 @@ class LeakMonitorService extends ChangeNotifier {
       WaterAlert(
         id: 'ALT-1003',
         sensorId: 'SN-101',
+        sensorName: 'Kitchen Sink Node',
         title: 'Routine Pressure Check Passed',
         location: 'Kitchen • Floor 1',
         floor: 1,

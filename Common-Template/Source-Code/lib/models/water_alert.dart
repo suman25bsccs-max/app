@@ -8,6 +8,7 @@ class WaterAlert {
   const WaterAlert({
     required this.id,
     required this.sensorId,
+    required this.sensorName,
     required this.title,
     required this.location,
     required this.floor,
@@ -19,6 +20,7 @@ class WaterAlert {
 
   final String id;
   final String sensorId;
+  final String sensorName;
   final String title;
   final String location;
   final int floor;
@@ -31,6 +33,7 @@ class WaterAlert {
     return WaterAlert(
       id: id,
       sensorId: sensorId,
+      sensorName: sensorName,
       title: title,
       location: location,
       floor: floor,

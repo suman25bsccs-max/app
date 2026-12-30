@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 
 import '../models/sensor.dart';
+import '../models/system_status.dart';
 import '../services/leak_monitor_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/add_sensor_dialog.dart';
 import '../widgets/blueprint_canvas.dart';
 import '../widgets/edit_sensor_dialog.dart';
+import '../widgets/house_3d_view.dart';
 import '../widgets/premium_card.dart';
 import '../widgets/sensor_actions.dart';
 import '../widgets/sensor_details_dialog.dart';
@@ -26,6 +28,7 @@ class BlueprintScreen extends StatefulWidget {
 class _BlueprintScreenState extends State<BlueprintScreen> {
   String? _selectedSensorId;
   bool _isPlacementMode = false;
+  bool _is3DView = false;
 
   Future<void> _openAddSensorDialog({Offset? position}) async {
     final created = await showDialog<WaterSensor>(
@@ -116,27 +119,48 @@ class _BlueprintScreenState extends State<BlueprintScreen> {
                         }),
                         FilledButton.icon(
                           onPressed: () {
-                            setState(
-                              () => _isPlacementMode = !_isPlacementMode,
-                            );
+                            setState(() {
+                              _is3DView = !_is3DView;
+                              if (_is3DView) _isPlacementMode = false;
+                            });
                           },
                           style: FilledButton.styleFrom(
-                            backgroundColor: _isPlacementMode
-                                ? AppColors.emerald
-                                : AppColors.navyDark,
+                            backgroundColor: _is3DView
+                                ? AppColors.skyBlue
+                                : AppColors.navySurface,
                           ),
                           icon: Icon(
-                            _isPlacementMode
-                                ? Icons.close_rounded
-                                : Icons.add_location_alt_rounded,
+                            _is3DView
+                                ? Icons.grid_view_rounded
+                                : Icons.view_in_ar_rounded,
                             size: 18,
                           ),
-                          label: Text(
-                            _isPlacementMode
-                                ? 'Cancel Placement'
-                                : 'Place Sensor',
-                          ),
+                          label: Text(_is3DView ? '2D Blueprint' : '3D House View'),
                         ),
+                        if (!_is3DView)
+                          FilledButton.icon(
+                            onPressed: () {
+                              setState(
+                                () => _isPlacementMode = !_isPlacementMode,
+                              );
+                            },
+                            style: FilledButton.styleFrom(
+                              backgroundColor: _isPlacementMode
+                                  ? AppColors.emerald
+                                  : AppColors.navyDark,
+                            ),
+                            icon: Icon(
+                              _isPlacementMode
+                                  ? Icons.close_rounded
+                                  : Icons.add_location_alt_rounded,
+                              size: 18,
+                            ),
+                            label: Text(
+                              _isPlacementMode
+                                  ? 'Cancel Placement'
+                                  : 'Place Sensor',
+                            ),
+                          ),
                       ],
                     ),
                   ],
@@ -152,16 +176,35 @@ class _BlueprintScreenState extends State<BlueprintScreen> {
               final blueprintArea = Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  BlueprintCanvas(
-                    floor: currentFloor,
-                    sensors: floorSensors,
-                    selectedSensorId: selectedSensor?.id,
-                    isPlacementMode: _isPlacementMode,
-                    onTapBlueprint: (pos) => _openAddSensorDialog(position: pos),
-                    onSelectSensor: (sensor) {
-                      setState(() => _selectedSensorId = sensor.id);
-                    },
-                  ),
+                  if (_is3DView)
+                    House3DView(
+                      floors: floors,
+                      sensors: widget.service.sensors,
+                      selectedFloor: selectedFloorNumber,
+                      selectedSensorId: selectedSensor?.id,
+                      isValveOpen:
+                          widget.service.valveState == ValveState.open,
+                      onSelectFloor: (floor) {
+                        widget.service.selectFloor(floor);
+                        setState(() => _selectedSensorId = null);
+                      },
+                      onSelectSensor: (sensor) {
+                        widget.service.selectFloor(sensor.floor);
+                        setState(() => _selectedSensorId = sensor.id);
+                      },
+                    )
+                  else
+                    BlueprintCanvas(
+                      floor: currentFloor,
+                      sensors: floorSensors,
+                      selectedSensorId: selectedSensor?.id,
+                      isPlacementMode: _isPlacementMode,
+                      onTapBlueprint: (pos) =>
+                          _openAddSensorDialog(position: pos),
+                      onSelectSensor: (sensor) {
+                        setState(() => _selectedSensorId = sensor.id);
+                      },
+                    ),
                   const SizedBox(height: AppSpacing.sm),
                   const Wrap(
                     spacing: AppSpacing.md,
